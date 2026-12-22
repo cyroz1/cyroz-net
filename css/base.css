@@ -32,7 +32,7 @@ body {
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -42,7 +42,7 @@ body {
   inset: 0;
   z-index: 0;
   overflow: hidden;
-  background: var(--bg);
+  background: transparent;
 }
 
 .glow {
