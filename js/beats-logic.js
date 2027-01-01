@@ -19,7 +19,7 @@ const OSCILLOSCOPE_MIN_PEAK = 0.025;
 const OSCILLOSCOPE_MIN_GAIN = 0.45;
 const OSCILLOSCOPE_MAX_GAIN = 5;
 const OSCILLOSCOPE_GAIN_SMOOTHING = 0.08;
-const OSCILLOSCOPE_TRIGGER_HYSTERESIS = 4;
+const OSCILLOSCOPE_TEMPLATE_SIZE = 128;
 
 function beatNameFromFile(filename) {
     return filename.replace(/\.[^.]+$/, '').replace(/[_-]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -282,7 +282,9 @@ function initPlayers() {
             sampleRate,
             gain: 1,
             gainPrimed: false,
-            triggerShape: new Float32Array(64),
+            triggerShape: new Float32Array(OSCILLOSCOPE_TEMPLATE_SIZE),
+            trace: null,
+            sums: null,
         };
     }
 
@@ -302,58 +304,89 @@ function initPlayers() {
         return value / OSCILLOSCOPE_CENTER - 1;
     }
 
-    function findOscilloscopeTriggerIndex(state, data, visibleSamples, pretriggerSamples) {
-        if (!data || data.length < 2) return 0;
-
-        const minTrigger = Math.max(1, Math.ceil(pretriggerSamples) + 1);
-        const maxTrigger = Math.max(
-            minTrigger,
-            data.length - visibleSamples + Math.floor(pretriggerSamples) - 2
-        );
-        const preferredTrigger = Math.max(
-            minTrigger,
-            Math.min(maxTrigger, Math.round(data.length * 0.35))
-        );
+    function findOscilloscopeStart(state, data, visibleSamples, pretriggerSamples) {
+        // Match the whole cycle. A single zero crossing can follow a hi-hat
+        // instead of the underlying bass and jump between different cycles.
         const shape = state.triggerShape;
-        const step = visibleSamples / shape.length;
-        let bestTrigger = preferredTrigger;
-        let bestScore = -Infinity;
-        let armed = false;
+        const stride = visibleSamples / shape.length;
+        const limit = data.length - visibleSamples;
+        const preferred = Math.round(limit * 0.65);
+        if (!state.sums || state.sums.length !== data.length + 1) {
+            state.sums = new Float32Array(data.length + 1);
+        }
+        const sums = state.sums;
+        for (let i = 0; i < data.length; i++) {
+            sums[i + 1] = sums[i] + data[i] - OSCILLOSCOPE_CENTER;
+        }
 
-        // Remember the negative excursion even when bass takes many samples to cross zero.
-        for (let i = 1; i <= maxTrigger; i++) {
-            const previous = data[i - 1] - OSCILLOSCOPE_CENTER;
-            const current = data[i] - OSCILLOSCOPE_CENTER;
-            if (previous <= -OSCILLOSCOPE_TRIGGER_HYSTERESIS) armed = true;
-            if (!armed || current <= 0) continue;
-            armed = false;
-            if (i < minTrigger) continue;
+        // Average each bin before comparing so high frequencies don't alias.
+        function bin(start, j) {
+            return sums[start + Math.round((j + 1) * stride)] - sums[start + Math.round(j * stride)];
+        }
 
-            const trigger = i - 1 - previous / (current - previous);
-            // Favor the same part of a complex cycle, regardless of volume.
+        function score(start) {
             let dot = 0;
-            let energy = 0;
+            let power = 0;
             for (let j = 0; j < shape.length; j++) {
-                const sample = normalizeOscilloscopeSample(data, trigger - pretriggerSamples + j * step);
-                dot += sample * shape[j];
-                energy += sample * sample;
+                const value = bin(start, j);
+                dot += value * shape[j];
+                power += value * value;
             }
-            const similarity = energy ? dot / Math.sqrt(energy) : 0;
-            const score = similarity - 0.05 * Math.abs(trigger - preferredTrigger) / data.length;
-            if (score > bestScore) {
-                bestScore = score;
-                bestTrigger = trigger;
+            return dot / Math.sqrt(power || 1) - 0.02 * Math.abs(start - preferred) / data.length;
+        }
+
+        let best = preferred;
+        let similarity = -Infinity;
+        const step = Math.max(1, Math.floor(stride / 2));
+        if (state.trace) {
+            for (let i = 0; i <= limit; i += step) {
+                const match = score(i);
+                if (match > similarity) {
+                    similarity = match;
+                    best = i;
+                }
+            }
+            const coarse = best;
+            for (let i = Math.max(0, coarse - step); i <= Math.min(limit, coarse + step); i++) {
+                const match = score(i);
+                if (match > similarity) {
+                    similarity = match;
+                    best = i;
+                }
             }
         }
 
-        let energy = 0;
-        for (let j = 0; j < shape.length; j++) {
-            shape[j] = normalizeOscilloscopeSample(data, bestTrigger - pretriggerSamples + j * step);
-            energy += shape[j] * shape[j];
+        // Acquire a new phase on the strongest rising edge when the note changes.
+        if (similarity < 0.32) {
+            const radius = Math.round(state.sampleRate * 0.0015);
+            let strongest = 0;
+            for (let i = pretriggerSamples; i <= limit + pretriggerSamples; i++) {
+                if (data[i - 1] > OSCILLOSCOPE_CENTER || data[i] <= OSCILLOSCOPE_CENTER) continue;
+                const edge = sums[i - radius] + sums[i + radius] - 2 * sums[i];
+                if (edge > strongest) {
+                    strongest = edge;
+                    best = i - pretriggerSamples;
+                }
+            }
         }
-        const norm = Math.sqrt(energy) || 1;
-        for (let j = 0; j < shape.length; j++) shape[j] /= norm;
-        return bestTrigger;
+
+        // A slowly adapting reference resists cumulative horizontal drift.
+        const blend = similarity < 0.32 ? 1 : 0.08;
+        let power = 0;
+        for (let j = 0; j < shape.length; j++) {
+            const value = bin(best, j);
+            power += value * value;
+        }
+        const norm = Math.sqrt(power || 1);
+        let length = 0;
+        for (let j = 0; j < shape.length; j++) {
+            const value = bin(best, j);
+            shape[j] += blend * (value / norm - shape[j]);
+            length += shape[j] * shape[j];
+        }
+        const scale = Math.sqrt(length || 1);
+        for (let j = 0; j < shape.length; j++) shape[j] /= scale;
+        return best;
     }
 
     function measureOscilloscopePeak(data, startIndex, visibleSamples, points) {
@@ -416,11 +449,9 @@ function initPlayers() {
                 Math.max(0, Math.round(state.sampleRate * OSCILLOSCOPE_PRETRIGGER_SECONDS))
             );
             const points = Math.max(2, Math.round(width * 1.25));
-            const triggerIndex = findOscilloscopeTriggerIndex(state, data, visibleSamples, pretriggerSamples);
-            const startIndex = Math.max(
-                0,
-                Math.min(data.length - visibleSamples, triggerIndex - pretriggerSamples)
-            );
+            const startIndex = findOscilloscopeStart(state, data, visibleSamples, pretriggerSamples);
+            const fresh = state.trace?.length !== points;
+            if (fresh) state.trace = new Float32Array(points);
             const sampleStep = (visibleSamples - 1) / (points - 1);
             const peak = measureOscilloscopePeak(data, startIndex, visibleSamples, points);
             const gain = updateOscilloscopeGain(state, peak);
@@ -428,7 +459,8 @@ function initPlayers() {
             for (let i = 0; i < points; i++) {
                 const sample = normalizeOscilloscopeSample(data, startIndex + i * sampleStep);
                 const x = (i / (points - 1)) * width;
-                const y = Math.max(2, Math.min(height - 2, centerY + sample * gain * height));
+                state.trace[i] += (fresh ? 1 : 0.28) * (sample * gain - state.trace[i]);
+                const y = Math.max(2, Math.min(height - 2, centerY + state.trace[i] * height));
                 if (i === 0) ctx.moveTo(x, y);
                 else ctx.lineTo(x, y);
             }
