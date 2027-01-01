@@ -1,3 +1,4 @@
+import { findTrigger } from './trigger.js';
 const CONFIG = {
     FOLDER_ID: '1LCxTPh6hYsNyXZ5dvnokackviwAKHvLi',
     API_KEY: 'AIzaSyCpy-rEO1nopWSSWFuvrWDpelidsV2gpl4',
@@ -10,7 +11,6 @@ const PAYPAL_ICON = `<svg class="btn-icon" viewBox="0 0 24 24" fill="currentColo
 const LINK_ICON = `<svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11.5 4.43"/><path d="M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 0 0 7.07 7.07l1.33-1.33"/></svg>`;
 const OSCILLOSCOPE_FPS = 60;
 const OSCILLOSCOPE_FRAME_MS = 1000 / OSCILLOSCOPE_FPS;
-const OSCILLOSCOPE_CENTER = 128;
 const OSCILLOSCOPE_ANALYSER_FFT_SIZE = 4096;
 const OSCILLOSCOPE_VISIBLE_SECONDS = 0.04;
 const OSCILLOSCOPE_PRETRIGGER_SECONDS = 0.006;
@@ -19,7 +19,6 @@ const OSCILLOSCOPE_MIN_PEAK = 0.025;
 const OSCILLOSCOPE_MIN_GAIN = 0.45;
 const OSCILLOSCOPE_MAX_GAIN = 5;
 const OSCILLOSCOPE_GAIN_SMOOTHING = 0.08;
-const OSCILLOSCOPE_TRIGGER_HYSTERESIS = 4;
 
 function beatNameFromFile(filename) {
     return filename.replace(/\.[^.]+$/, '').replace(/[_-]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -221,7 +220,7 @@ function initPlayers() {
     let sourceNode = null;
     let animationFrame = null;
     let visualizedAudio = null;
-    let waveformData = new Uint8Array(2048);
+    let waveformData = new Float32Array(2048);
     let oscilloscopeState = null;
 
     function formatTime(seconds) {
@@ -298,43 +297,7 @@ function initPlayers() {
         const rightIndex = Math.min(data.length - 1, leftIndex + 1);
         const blend = clampedIndex - leftIndex;
         const value = data[leftIndex] + (data[rightIndex] - data[leftIndex]) * blend;
-        return value / OSCILLOSCOPE_CENTER - 1;
-    }
-
-    function findOscilloscopeTriggerIndex(data, visibleSamples, pretriggerSamples) {
-        if (!data || data.length < 2) return 0;
-
-        const minTrigger = Math.max(1, Math.ceil(pretriggerSamples) + 1);
-        const maxTrigger = Math.max(
-            minTrigger,
-            data.length - visibleSamples + Math.floor(pretriggerSamples) - 2
-        );
-        const preferredTrigger = Math.max(
-            minTrigger,
-            Math.min(maxTrigger, Math.round(data.length * 0.35))
-        );
-        const lowerThreshold = OSCILLOSCOPE_CENTER - OSCILLOSCOPE_TRIGGER_HYSTERESIS;
-        let bestTrigger = preferredTrigger;
-        let bestDistance = Infinity;
-
-        for (let i = minTrigger; i <= maxTrigger; i++) {
-            const previous = data[i - 1] - OSCILLOSCOPE_CENTER;
-            const current = data[i] - OSCILLOSCOPE_CENTER;
-            const before = data[Math.max(0, i - 4)];
-            const after = data[Math.min(data.length - 1, i + 4)];
-            if (previous > 0 || current <= 0 || before > lowerThreshold || after <= before) continue;
-
-            const delta = data[i] - data[i - 1];
-            const crossingOffset = delta ? (OSCILLOSCOPE_CENTER - data[i - 1]) / delta : 1;
-            const triggerIndex = i - 1 + Math.max(0, Math.min(1, crossingOffset));
-            const distance = Math.abs(triggerIndex - preferredTrigger);
-            if (distance < bestDistance) {
-                bestTrigger = triggerIndex;
-                bestDistance = distance;
-            }
-        }
-
-        return bestTrigger;
+        return value;
     }
 
     function measureOscilloscopePeak(data, startIndex, visibleSamples, points) {
@@ -397,7 +360,7 @@ function initPlayers() {
                 Math.max(0, Math.round(state.sampleRate * OSCILLOSCOPE_PRETRIGGER_SECONDS))
             );
             const points = Math.max(2, Math.round(width * 1.25));
-            const triggerIndex = findOscilloscopeTriggerIndex(data, visibleSamples, pretriggerSamples);
+            const triggerIndex = findTrigger(data, visibleSamples, pretriggerSamples, state);
             const startIndex = Math.max(
                 0,
                 Math.min(data.length - visibleSamples, triggerIndex - pretriggerSamples)
@@ -409,7 +372,7 @@ function initPlayers() {
             for (let i = 0; i < points; i++) {
                 const sample = normalizeOscilloscopeSample(data, startIndex + i * sampleStep);
                 const x = (i / (points - 1)) * width;
-                const y = Math.max(2, Math.min(height - 2, centerY + sample * gain * height));
+                const y = Math.max(2, Math.min(height - 2, centerY - sample * gain * height));
                 if (i === 0) ctx.moveTo(x, y);
                 else ctx.lineTo(x, y);
             }
@@ -471,9 +434,10 @@ function initPlayers() {
                 audioContext = audioContext || new AudioCtx();
                 disconnectVisualizerNodes();
                 analyser = audioContext.createAnalyser();
-                analyser.fftSize = OSCILLOSCOPE_ANALYSER_FFT_SIZE;
+                analyser.fftSize = Math.min(32768, Math.max(OSCILLOSCOPE_ANALYSER_FFT_SIZE,
+                    2 ** Math.ceil(Math.log2(audioContext.sampleRate * .09))));
                 analyser.smoothingTimeConstant = 0;
-                waveformData = new Uint8Array(analyser.fftSize);
+                waveformData = new Float32Array(analyser.fftSize);
                 sourceNode = audio._sourceNode || audioContext.createMediaElementSource(audio);
                 audio._sourceNode = sourceNode;
                 sourceNode.connect(analyser);
@@ -497,7 +461,7 @@ function initPlayers() {
         function render(now = 0) {
             if (now - lastFrameTime >= OSCILLOSCOPE_FRAME_MS) {
                 lastFrameTime = now - ((now - lastFrameTime) % OSCILLOSCOPE_FRAME_MS);
-                analyser.getByteTimeDomainData(waveformData);
+                analyser.getFloatTimeDomainData(waveformData);
                 drawOscilloscope(canvas, oscilloscopeState, waveformData, true);
             }
             animationFrame = requestAnimationFrame(render);
@@ -621,6 +585,7 @@ function initPlayers() {
         const rect = progress.getBoundingClientRect();
         const ratio = Math.min(Math.max((clientX - rect.left) / rect.width, 0), 1);
         audio.currentTime = audio.duration * ratio;
+        if (audio === visualizedAudio) resetOscilloscopeState(audioContext.sampleRate);
         syncPlayerUi(wrapper, audio);
     }
 

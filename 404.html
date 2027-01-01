@@ -4,16 +4,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="color-scheme" content="dark">
-    <meta name="theme-color" content="#050505">
     <meta name="description" content="cyroz - Page not found">
     <meta name="robots" content="noindex">
     <title>404 - cyroz</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/base.css">
     <style>
         .not-found-content {
@@ -81,16 +76,15 @@
             filter: brightness(1.08);
         }
     </style>
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#100f0e">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fff8eb">
 </head>
 
 <body>
-    <div class="bg-canvas">
-        <div class="glow glow-1"></div>
-        <div class="glow glow-2"></div>
-        <div class="glow glow-3"></div>
-        <div class="glow-cursor" id="glowCursor"></div>
-    </div>
-
+    <nav aria-label="Main">
+        <a class="brand" href="/"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><ellipse cx="11" cy="7" rx="4" ry="6"/><ellipse cx="22" cy="7" rx="4" ry="6"/><ellipse cx="4" cy="16" rx="3.6" ry="5"/><ellipse cx="28" cy="16" rx="3.6" ry="5"/><path d="M6 25Q16 3 26 25Q28 32 20 30Q16 28 12 30Q4 32 6 25"/></svg>cyroz</a>
+        <div class="tabs"><a aria-current="page" href="/">Home</a><a href="/beats/">Beats</a><a href="/setup/">Setup</a><a href="/settings/">Settings</a></div>
+    </nav>
     <main class="container">
         <div class="not-found-content">
             <div class="not-found-code">404</div>
@@ -110,7 +104,6 @@
         </footer>
     </main>
 
-    <script src="/js/cursor.js" defer></script>
 </body>
 
 </html>

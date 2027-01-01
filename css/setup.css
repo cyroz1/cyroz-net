@@ -21,7 +21,7 @@
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   animation: fadeUp 0.5s ease-out both;
-  animation-delay: calc(var(--delay) * 0.04s);
+  animation-delay: min(120ms, calc(var(--delay) * 25ms));
 }
 
 .setup-item:hover {
@@ -79,16 +79,6 @@
   color: #fff;
 }
 
-/* ===== MOBILE ===== */
-@media (max-width: 768px) {
-  .setup-item {
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    background: rgba(20, 20, 20, 0.8) !important;
-  }
-}
-
-/* ===== RESPONSIVE ===== */
 @media (max-width: 640px) {
   .setup-item {
     padding: 16px 18px;

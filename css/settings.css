@@ -25,7 +25,7 @@
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   animation: fadeUp 0.5s ease-out both;
-  animation-delay: calc(var(--delay) * 0.05s);
+  animation-delay: min(120ms, calc(var(--delay) * 25ms));
 }
 
 .settings-card:hover {
@@ -118,34 +118,6 @@
   opacity: 0.4;
 }
 
-/* ===== MOBILE ===== */
-@media (max-width: 768px),
-(pointer: coarse) {
-  .bg-canvas {
-    display: none;
-  }
-
-  body {
-    background: radial-gradient(circle at 20% 0%, #18120a 0%, #050505 55%);
-  }
-
-  .settings-card {
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    background: rgba(20, 20, 20, 0.85);
-  }
-
-  .hero,
-  .hero h1,
-  .settings-card,
-  .settings-loading,
-  .settings-empty,
-  .back-button {
-    animation: none !important;
-  }
-}
-
-/* ===== RESPONSIVE ===== */
 @media (max-width: 640px) {
   .settings-grid {
     grid-template-columns: 1fr;

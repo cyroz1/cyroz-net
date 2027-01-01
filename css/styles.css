@@ -1,129 +1,48 @@
-/* Page-specific styles for index.html — base styles are in base.css */
-
-/* ===== AVATAR ===== */
-.avatar-ring {
-  width: 108px;
-  height: 108px;
-  margin: 0 auto 20px;
-  border-radius: 50%;
-  padding: 4px;
-  background: linear-gradient(135deg, var(--gold), var(--gold-light), var(--gold));
-  background-size: 200% 200%;
-  animation: shimmer 4s ease-in-out infinite;
-  box-shadow: 0 0 40px var(--gold-glow);
+.hero { display:flex; align-items:center; min-height:324px; isolation:isolate }
+.intro { z-index:1 }
+.hero h1 { font-size:clamp(74px,8vw,106px); font-weight:800; letter-spacing:-.065em }
+.hero h1 span { color:var(--gold) }
+.hero p { font-size:clamp(17px,2vw,22px); letter-spacing:-.03em }
+.actions,.link-card { display:flex; align-items:center; gap:12px }
+.actions { margin-top:28px }
+.actions .link-card { border-radius:40px; padding:14px 23px; font-weight:600; font-size:15px; gap:9px }
+#link-beats { background:linear-gradient(#ffdb83,#ffb336); color:#2d1900; box-shadow:inset 0 2px 2px #fff8,0 6px 24px #ffb52738 }
+.card-icon { width:21px; height:21px; flex:none }
+.portrait { position:absolute; right:0; width:52%; height:100%; display:grid; place-items:center; background:url(/assets/wave.svg) center/100% 55% no-repeat }
+.portrait::before,.portrait::after,.portrait img { grid-area:1/1; border-radius:50% }
+.portrait::before,.portrait::after { content:""; width:246px; aspect-ratio:1; border:1px solid #ffbe5040; box-shadow:0 0 68px #ffad0033 }
+.portrait::after { width:304px; border-color:#ffbe5026 }
+.portrait img { padding:6px; border:2px solid #ffd779; background:#ffbd4d40; box-shadow:0 0 0 10px #ffbe501f,0 10px 45px #bb68006b; width:194px; height:194px; transition:transform .45s }
+.portrait:hover img { transform:rotate(6deg) scale(1.04) }
+.portrait i { position:absolute; color:var(--gold-light); top:12%; left:29%; font:32px serif; animation:shine 4s infinite alternate }
+.portrait i:nth-of-type(2) { top:71%; left:70%; font-size:25px; animation-delay:-3s }
+.portrait i:last-child { top:18%; left:74%; font-size:16px }
+@keyframes shine { to { opacity:.45; transform:scale(.72) } }
+h2 { font-size:23px; letter-spacing:-.045em; margin:32px 0 16px }
+.explore,.connect { display:grid; grid-template-columns:repeat(4,1fr); gap:14px }
+.link-card { position:relative; transition:transform var(--transition),border-color var(--transition),box-shadow var(--transition) }
+.link-card:hover { transform:translateY(-4px); border-color:var(--border-hover); box-shadow:0 10px 24px var(--gold-glow),inset 0 1px var(--highlight) }
+.explore .link-card { display:grid; justify-items:start; gap:3px; padding:22px; font-size:20px; font-weight:bold; letter-spacing:-.04em }
+.explore .card-icon { color:var(--gold); background:var(--gold-glow); padding:10px; width:46px; height:46px; border-radius:15px; border:1px solid var(--border); margin-bottom:12px }
+.explore a::after { content:"→"; transform:rotate(-45deg); position:absolute; top:20px; right:22px; font:21px Arial; color:var(--text-muted) }
+.explore a[href^="/"]::after { transform:none }
+small { font:14px var(--font-display); letter-spacing:0; color:var(--text-muted) }
+.connect { grid-template-columns:repeat(6,1fr) }
+.connect a { padding:20px 4px; justify-content:center; font-size:15px; font-weight:600; border-radius:18px; gap:9px }
+@media(max-width:910px) {
+ .connect { grid-template-columns:repeat(3,1fr) }
+ .explore a.link-card { padding:16px }
 }
-
-.avatar-ring img {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  object-fit: cover;
-  display: block;
-}
-
-@keyframes shimmer {
-
-  0%,
-  100% {
-    background-position: 0% 50%;
-  }
-
-  50% {
-    background-position: 100% 50%;
-  }
-}
-
-/* ===== LINK GRID ===== */
-.link-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-}
-
-/* ===== LINK CARD ===== */
-.link-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 28px 16px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  text-decoration: none;
-  color: var(--text);
-  transition: all var(--transition);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  animation: fadeUp 0.5s ease-out both;
-  animation-delay: calc(var(--delay) * 0.06s);
-}
-
-.link-card:hover {
-  transform: translateY(-6px);
-  border-color: var(--border-hover);
-  background: rgba(255, 215, 0, 0.06);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5), 0 0 30px var(--gold-glow);
-}
-
-.link-card:active {
-  transform: translateY(-2px);
-}
-
-/* ===== CARD ICON ===== */
-.card-icon {
-  width: 32px;
-  height: 32px;
-  color: var(--text-muted);
-  transition: color var(--transition), transform var(--transition);
-}
-
-.link-card:hover .card-icon {
-  color: var(--gold-light);
-  transform: scale(1.1);
-}
-
-/* ===== CARD LABEL ===== */
-.card-label {
-  font-size: 0.85rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--text-muted);
-  transition: color var(--transition);
-}
-
-.link-card:hover .card-label {
-  color: #fff;
-}
-
-/* ===== RESPONSIVE ===== */
-@media (max-width: 768px) {
-  .link-card {
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    background: rgba(20, 20, 20, 0.8) !important;
-  }
-}
-
-@media (max-width: 640px) {
-  .avatar-ring {
-    width: 80px;
-    height: 80px;
-  }
-
-  .link-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-  }
-
-  .link-card {
-    padding: 22px 12px;
-  }
-}
-
-@media (max-width: 380px) {
-  .link-grid {
-    grid-template-columns: 1fr;
-  }
+@media(max-width:740px) {
+ .hero { flex-direction:column-reverse; text-align:center; padding:0 0 28px }
+ .portrait { position:relative; width:100%; height:202px; background-size:100% 65% }
+ .portrait img { width:134px; height:134px }
+ .portrait::before { width:168px }
+ .portrait::after { width:200px }
+ .hero h1 { font-size:64px }
+ .actions { margin-top:20px; justify-content:center; gap:8px }
+ .actions .link-card { padding:12px; font-size:14px; gap:5px }
+ .explore,.connect { grid-template-columns:repeat(2,1fr); gap:10px }
+ .explore a::after { right:14px; top:15px }
+ small { font-size:13px }
 }
