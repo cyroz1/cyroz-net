@@ -7,15 +7,14 @@ const CONFIG = {
     CURRENCY: 'USD',
 };
 
-const PAYPAL_ICON = `<svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.076 21.337H2.47a.641.641 0 0 1-.633-.74L4.944.901C5.026.382 5.474 0 5.998 0h7.46c2.57 0 4.578.543 5.69 1.81 1.01 1.15 1.304 2.42 1.012 4.287-.023.143-.047.288-.077.437-.983 5.05-4.349 6.797-8.647 6.797h-2.19c-.524 0-.968.382-1.05.9l-1.12 7.106zm14.146-14.42a3.35 3.35 0 0 0-.607-.541c-.013.076-.026.175-.041.254-.93 4.778-4.005 7.201-9.138 7.201h-2.19a.563.563 0 0 0-.556.479l-1.187 7.527h-.506l-.24 1.516a.56.56 0 0 0 .554.647h3.882c.46 0 .85-.334.922-.788.06-.26.76-4.852.816-5.09a.932.932 0 0 1 .923-.788h.58c3.76 0 6.705-1.528 7.565-5.946.36-1.847.174-3.388-.777-4.471z"/></svg>`;
 const LINK_ICON = `<svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11.5 4.43"/><path d="M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 0 0 7.07 7.07l1.33-1.33"/></svg>`;
 const OSCILLOSCOPE_FPS = 60;
 const OSCILLOSCOPE_FRAME_MS = 1000 / OSCILLOSCOPE_FPS;
 const OSCILLOSCOPE_ANALYSER_FFT_SIZE = 4096;
 const OSCILLOSCOPE_VISIBLE_SECONDS = 0.04;
-const OSCILLOSCOPE_TARGET_PEAK = 0.26;
+const OSCILLOSCOPE_TARGET_PEAK = 0.36;
 const OSCILLOSCOPE_MIN_PEAK = 0.025;
-const OSCILLOSCOPE_MIN_GAIN = 0.45;
+const OSCILLOSCOPE_MIN_GAIN = 0.2;
 const OSCILLOSCOPE_MAX_GAIN = 5;
 const OSCILLOSCOPE_GAIN_SMOOTHING = 0.08;
 
@@ -50,15 +49,6 @@ function driveMediaUrl(fileId) {
     return `https://www.googleapis.com/drive/v3/files/${safeId}?alt=media&key=${CONFIG.API_KEY}`;
 }
 
-function formatModifiedDate(isoString) {
-    if (!isoString) return '';
-    return new Date(isoString).toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-    });
-}
-
 function beatAnchorId(file) {
     return `beat-${String(file.id || '').replace(/[^a-zA-Z0-9_-]/g, '')}`;
 }
@@ -82,7 +72,7 @@ function showBeatToast(message) {
 }
 
 function copyBeatLink(anchorId, button) {
-    const url = `${window.location.origin}${window.location.pathname}#${anchorId}`;
+    const url = `${window.location.origin}/beats/#${anchorId}`;
     const setCopiedState = () => {
         const original = button.dataset.originalLabel || 'Copy beat link';
         button.setAttribute('aria-label', 'Copied beat link');
@@ -120,50 +110,65 @@ function scrollToBeatFromHash() {
 
 function createBeatCard(file, index) {
     const name = beatNameFromFile(file.name);
-    const safeName = escapeHtml(name);
-    const price = CONFIG.DEFAULT_PRICE;
-    const previewSrc = driveMediaUrl(file.id);
-    const dateStr = formatModifiedDate(file.modifiedTime);
-    const anchorId = beatAnchorId(file);
-
+    const match = name.match(/^(.*?)\s+(\d{2,3})\s*bpm(?:\s+(.+))?$/i);
+    const title = escapeHtml(match?.[1] || name);
+    const bpm = match?.[2] || '';
+    const key = escapeHtml(match?.[3]?.replace(/^([a-g])/i, note => note.toUpperCase())
+        .replace(/(min|maj)$/i, ' $1').trim() || '');
     const card = document.createElement('div');
     card.className = 'beat-card';
-    card.id = anchorId;
-    card.style.setProperty('--delay', index);
-
+    card.id = beatAnchorId(file);
+    card.dataset.src = driveMediaUrl(file.id);
+    card.dataset.bpm = bpm;
+    card.dataset.search = name.toLowerCase();
+    card.dataset.index = index;
+    card.dataset.art = index % 3;
+    card.style.setProperty('--tint', [0, 0, 0, 62, 95, 115][index % 6] + 'deg');
     card.innerHTML = `
-        <button class="btn-copy" type="button" data-anchor-id="${anchorId}" aria-label="Copy beat link" title="Copy beat link">
-            ${LINK_ICON}
+        <button class="player-button" type="button" aria-label="Play ${title}">
+            <span class="play-icon"></span>
         </button>
-        <span class="shared-beat-label">Shared beat</span>
-        <div class="beat-header">
-            <span class="beat-name">${safeName}</span>
-            <span class="beat-price">$${price}</span>
-        </div>
-        <div class="beat-meta">
-            <span class="beat-tag">Beat Lease</span>
-            ${dateStr ? `<span class="beat-date">${dateStr}</span>` : ''}
-        </div>
-        <div class="beat-player-wrapper custom-player" data-src="${previewSrc}" data-title="${safeName}">
-            <button class="player-button" type="button" aria-label="Play ${safeName}">
-                <span class="play-icon"></span>
-            </button>
-            <div class="player-main">
-                <canvas class="visualizer" width="320" height="52" aria-hidden="true"></canvas>
-                <div class="player-progress" role="slider" aria-label="${safeName} progress" aria-valuemin="0"
-                    aria-valuemax="100" aria-valuenow="0" tabindex="0">
-                    <span class="progress-fill"></span>
-                </div>
-            </div>
-            <span class="player-time">0:00</span>
-        </div>
-        <div class="beat-actions">
-            <a class="btn-buy" href="${paypalUrl(name, price)}" target="_blank" rel="noopener noreferrer">
-                ${PAYPAL_ICON} Lease - $${price}
-            </a>
-        </div>
+        <div class="art" aria-hidden="true"></div>
+        <strong class="beat-name">${title}</strong>
+        <span class="tempo">${bpm ? bpm + ' BPM' : ''}</span>
+        <span class="key">${key}</span>
+        <a class="btn-buy" aria-label="Lease ${title} for $${CONFIG.DEFAULT_PRICE}" href="${paypalUrl(name, CONFIG.DEFAULT_PRICE)}" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14l2 14H3zM9 10V6a3 3 0 0 1 6 0v4"/></svg>
+            $${CONFIG.DEFAULT_PRICE}
+        </a>
+        <button class="btn-copy" type="button" data-anchor-id="${card.id}" aria-label="Copy beat link" title="Copy beat link">${LINK_ICON}</button>
     `;
     return card;
+}
+
+function bindFilters(grid, tracks) {
+    const search = document.querySelector('#search');
+    const sort = document.querySelector('#sort');
+    if (!search) return;
+
+    function update() {
+        const terms = search.value.trim().toLowerCase().replace(/\s/g, '');
+        tracks.sort((a, b) => {
+            const order = a.dataset.index - b.dataset.index;
+            if (sort.value === 'new') return order;
+            if (sort.value === 'old') return -order;
+            if (!a.dataset.bpm || !b.dataset.bpm) return Number(!a.dataset.bpm) - Number(!b.dataset.bpm);
+            return (a.dataset.bpm - b.dataset.bpm) * (sort.value === 'slow' ? 1 : -1);
+        });
+        for (const [index, track] of tracks.entries()) {
+            track.hidden = !track.dataset.search.replace(/\s/g, '').includes(terms);
+            if (grid.children[index] !== track) grid.insertBefore(track, grid.children[index]);
+        }
+        document.querySelector('#empty').hidden = tracks.some(track => !track.hidden);
+    }
+    search.addEventListener('input', update);
+    sort.addEventListener('change', update);
+    window.addEventListener('hashchange', () => {
+        search.value = '';
+        update();
+        scrollToBeatFromHash();
+    });
+    update();
 }
 
 async function loadBeats() {
@@ -180,20 +185,29 @@ async function loadBeats() {
         const audioFiles = (data.files || []).filter(f =>
             f.mimeType && (f.mimeType.startsWith('audio/') || f.name.match(/\.(mp3|wav|flac|ogg|m4a|aac)$/i))
         );
-        loading.remove();
+
         if (audioFiles.length === 0) {
+            updateDeckTitle("No tracks");
             grid.innerHTML = `<div class="beats-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><p>No beats available right now. Check back soon!</p></div>`;
             return;
         }
         const fragment = document.createDocumentFragment();
+        if (grid.dataset.limit) audioFiles.splice(Number(grid.dataset.limit));
         audioFiles.forEach((file, i) => fragment.appendChild(createBeatCard(file, i)));
-        grid.appendChild(fragment);
-        initPlayers();
+        grid.replaceChildren(fragment);
+        const tracks = [...grid.children];
+        bindFilters(grid, tracks);
+        initPlayers(tracks);
         bindCopyButtons();
         scrollToBeatFromHash();
     } catch (err) {
         console.error('Failed to load beats:', err);
-        loading.innerHTML = `<div class="beats-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><p>Couldn't load beats. Please try again later.</p></div>`;
+        updateDeckTitle('Unavailable');
+        loading.innerHTML = '<p>Couldn’t load the beats. <button type="button">Retry</button></p>';
+        loading.querySelector('button').onclick = () => {
+            loading.textContent = 'Loading beats…';
+            loadBeats();
+        };
     }
 }
 
@@ -210,15 +224,38 @@ function bindCopyButtons() {
     });
 }
 
-function initPlayers() {
-    const wrappers = document.querySelectorAll('.beat-player-wrapper');
-    const activePlayers = new Map();
-    let currentWrapper = null;
+function updateDeckTitle(title) {
+    const label = document.querySelector('#track');
+    if (label) label.textContent = title;
+}
+
+function initPlayers(tracks) {
+    let current = tracks[0];
+    const audio = new Audio();
+    audio.crossOrigin = 'anonymous';
+    const player = document.createElement('aside');
+    player.hidden = true;
+    player.className = 'player';
+    player.setAttribute('aria-label', 'Beat preview');
+    player.innerHTML = `
+        <button class="play-current" aria-label="Play"><span class="play-icon"></span></button>
+        <strong class="beat-name"></strong>
+        <div class="player-main">
+            <canvas class="visualizer" aria-hidden="true"></canvas>
+            <input type="range" min="0" max="100" value="0" step=".01" aria-label="Track position" class="player-progress">
+        </div>
+        <span class="player-time">0:00</span>
+        <button class="skip" aria-label="Next beat"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5v14l11-7zM17 5h2v14h-2z"/></svg></button>
+        <button class="close" aria-label="Close player">×</button>`;
+    document.body.append(player);
+    const canvas = player.querySelector('canvas');
+    const progress = player.querySelector('input');
+    const time = player.querySelector('.player-time');
+    const controls = document.querySelectorAll('.play-current');
+    const status = document.querySelector('#status');
     let audioContext = null;
     let analyser = null;
-    let sourceNode = null;
     let animationFrame = null;
-    let visualizedAudio = null;
     let waveformData = new Float32Array(2048);
     let oscilloscopeState = null;
 
@@ -327,6 +364,8 @@ function initPlayers() {
             state.gain += (targetGain - state.gain) * OSCILLOSCOPE_GAIN_SMOOTHING;
         }
 
+        // Leave headroom on sudden attacks while the smoother catches up.
+        state.gain = Math.min(state.gain, .43 / peak);
         return state.gain;
     }
 
@@ -396,51 +435,24 @@ function initPlayers() {
         animationFrame = null;
     }
 
-    function disconnectVisualizerNodes() {
-        if (sourceNode) {
-            try {
-                sourceNode.disconnect();
-            } catch (err) {
-                // Already disconnected.
-            }
-        }
-
-        if (analyser) {
-            try {
-                analyser.disconnect();
-            } catch (err) {
-                // Already disconnected.
-            }
-        }
-
-        sourceNode = null;
-        analyser = null;
-        visualizedAudio = null;
-        oscilloscopeState = null;
-    }
-
-    function startVisualizer(wrapper, audio) {
-        const canvas = wrapper.querySelector('.visualizer');
+    function startVisualizer() {
         if (!canvas) return;
 
-        if (visualizedAudio !== audio) {
+        if (!analyser) {
             try {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 if (!AudioCtx) return;
                 audioContext = audioContext || new AudioCtx();
-                disconnectVisualizerNodes();
                 analyser = audioContext.createAnalyser();
                 analyser.fftSize = Math.min(32768, Math.max(OSCILLOSCOPE_ANALYSER_FFT_SIZE,
                     2 ** Math.ceil(Math.log2(audioContext.sampleRate * .09))));
                 analyser.smoothingTimeConstant = 0;
                 waveformData = new Float32Array(analyser.fftSize);
-                sourceNode = audio._sourceNode || audioContext.createMediaElementSource(audio);
-                audio._sourceNode = sourceNode;
-                sourceNode.connect(analyser);
+                audioContext.createMediaElementSource(audio).connect(analyser);
                 analyser.connect(audioContext.destination);
-                visualizedAudio = audio;
                 resetOscilloscopeState(audioContext.sampleRate);
             } catch (err) {
+                analyser = null;
                 console.warn('Visualizer unavailable for this audio source:', err);
                 drawIdleVisualizer(canvas);
                 return;
@@ -467,165 +479,88 @@ function initPlayers() {
         animationFrame = requestAnimationFrame(render);
     }
 
-    function syncPlayerUi(wrapper, audio) {
-        const progress = wrapper.querySelector('.player-progress');
-        const fill = wrapper.querySelector('.progress-fill');
-        const time = wrapper.querySelector('.player-time');
-        const percent = audio.duration ? (audio.currentTime / audio.duration) * 100 : 0;
-        fill.style.width = `${percent}%`;
-        progress.setAttribute('aria-valuenow', Math.round(percent));
+    function refresh() {
+        const playing = !audio.paused;
+        const title = current.querySelector('.beat-name').textContent;
+        const label = (playing ? 'Pause ' : 'Play ') + title;
+        updateDeckTitle(title);
+        if (status) status.textContent = playing ? 'Now playing' : audio.src ? 'Selected beat' : 'Latest beat';
+        current.classList.toggle('is-playing', playing);
+        current.querySelector('button').setAttribute('aria-label', label);
+        player.querySelector('.beat-name').textContent = title;
+        controls.forEach(button => {
+            button.disabled = false;
+            button.classList.toggle('is-playing', playing);
+            button.setAttribute('aria-label', label);
+        });
+    }
+
+    function syncProgress() {
+        progress.value = audio.duration ? 100 * audio.currentTime / audio.duration : 0;
         time.textContent = formatTime(audio.currentTime);
+        progress.setAttribute('aria-valuetext', time.textContent);
     }
 
-    function setPlayingState(wrapper, isPlaying) {
-        const button = wrapper.querySelector('.player-button');
-        const card = wrapper.closest('.beat-card');
-        wrapper.classList.toggle('is-playing', isPlaying);
-        if (card) card.classList.toggle('is-playing', isPlaying);
-        button.setAttribute('aria-label', `${isPlaying ? 'Pause' : 'Play'} ${wrapper.dataset.title}`);
-    }
-
-    function unloadPlayer(wrapper) {
-        const audio = activePlayers.get(wrapper);
-        if (!audio) return;
-
-        if (visualizedAudio === audio) {
-            stopVisualizer();
-            disconnectVisualizerNodes();
-        }
-
-        audio.pause();
-        audio.removeAttribute('src');
-        audio.load();
-        activePlayers.delete(wrapper);
-        setPlayingState(wrapper, false);
-        drawIdleVisualizer(wrapper.querySelector('.visualizer'));
-    }
-
-    function loadPlayer(wrapper) {
-        if (activePlayers.has(wrapper)) {
-            return activePlayers.get(wrapper);
-        }
-
-        const src = wrapper.getAttribute('data-src');
-        if (!src) return null;
-
-        const audio = new Audio();
-        audio.preload = 'metadata';
-        audio.crossOrigin = 'anonymous';
-        audio.src = src;
-
-        audio.addEventListener('timeupdate', () => syncPlayerUi(wrapper, audio));
-        audio.addEventListener('loadedmetadata', () => syncPlayerUi(wrapper, audio));
-        audio.addEventListener('pause', () => {
-            setPlayingState(wrapper, false);
-            if (currentWrapper === wrapper) {
-                stopVisualizer();
-                drawIdleVisualizer(wrapper.querySelector('.visualizer'));
-            }
-        });
-        audio.addEventListener('play', () => {
-            setPlayingState(wrapper, true);
-            startVisualizer(wrapper, audio);
-        });
-        audio.addEventListener('ended', () => {
-            audio.currentTime = 0;
-            syncPlayerUi(wrapper, audio);
-            setPlayingState(wrapper, false);
-        });
-        audio.addEventListener('error', () => {
-            unloadPlayer(wrapper);
-            wrapper.classList.add('has-error');
-            wrapper.querySelector('.player-time').textContent = 'Error';
-        }, { once: true });
-
-        activePlayers.set(wrapper, audio);
-        return audio;
-    }
-
-    function pauseOtherPlayers(wrapper) {
-        activePlayers.forEach((audio, activeWrapper) => {
-            if (activeWrapper !== wrapper) {
-                audio.pause();
-                setPlayingState(activeWrapper, false);
-                drawIdleVisualizer(activeWrapper.querySelector('.visualizer'));
-            }
-        });
-    }
-
-    async function togglePlayback(wrapper) {
-        wrapper.classList.remove('has-error');
-        const audio = loadPlayer(wrapper);
-        if (!audio) return;
-
-        if (!audio.paused) {
+    function toggle(track) {
+        if (current === track && !audio.paused) {
             audio.pause();
             return;
         }
-
-        pauseOtherPlayers(wrapper);
-        currentWrapper = wrapper;
-
-        try {
-            await audio.play();
-        } catch (err) {
-            console.error('Failed to play preview:', err);
-            setPlayingState(wrapper, false);
+        if (track !== current || !audio.src || audio.error) {
+            audio.pause();
+            refresh();
+            current = track;
+            oscilloscopeState = null;
+            audio.src = track.dataset.src;
+            syncProgress();
         }
-    }
-
-    function seek(wrapper, clientX) {
-        const audio = activePlayers.get(wrapper);
-        if (!audio || !audio.duration) return;
-        const progress = wrapper.querySelector('.player-progress');
-        const rect = progress.getBoundingClientRect();
-        const ratio = Math.min(Math.max((clientX - rect.left) / rect.width, 0), 1);
-        audio.currentTime = audio.duration * ratio;
-        if (audio === visualizedAudio) resetOscilloscopeState(audioContext.sampleRate);
-        syncPlayerUi(wrapper, audio);
-    }
-
-    const idleVisualizerObserver = typeof IntersectionObserver === 'function'
-        ? new IntersectionObserver(entries => {
-            entries.forEach(entry => {
-                if (!entry.isIntersecting) return;
-                drawIdleVisualizer(entry.target);
-                idleVisualizerObserver.unobserve(entry.target);
-            });
-        }, { rootMargin: '300px 0px' })
-        : null;
-
-    wrappers.forEach(wrapper => {
-        const canvas = wrapper.querySelector('.visualizer');
-        if (idleVisualizerObserver) idleVisualizerObserver.observe(canvas);
-        else drawIdleVisualizer(canvas);
-
-        const button = wrapper.querySelector('.player-button');
-        const progress = wrapper.querySelector('.player-progress');
-
-        button.addEventListener('click', () => togglePlayback(wrapper));
-        progress.addEventListener('click', event => seek(wrapper, event.clientX));
-        progress.addEventListener('keydown', event => {
-            const audio = activePlayers.get(wrapper);
-            if (!audio || !audio.duration) return;
-            const step = event.shiftKey ? 10 : 5;
-            if (event.key === 'ArrowRight') {
-                event.preventDefault();
-                audio.currentTime = Math.min(audio.currentTime + step, audio.duration);
-            }
-            if (event.key === 'ArrowLeft') {
-                event.preventDefault();
-                audio.currentTime = Math.max(audio.currentTime - step, 0);
-            }
-            syncPlayerUi(wrapper, audio);
+        player.hidden = false;
+        document.body.classList.add('listening');
+        startVisualizer();
+        audio.play().catch(error => {
+            if (error.name === 'AbortError') return;
+            stopVisualizer();
+            refresh();
+            showBeatToast('Preview unavailable. Please try again.');
         });
-    });
+    }
 
-    window.addEventListener('pagehide', () => {
+    tracks.forEach(track => track.querySelector('button').onclick = () => toggle(track));
+    controls.forEach(button => button.onclick = () => toggle(current));
+    document.querySelectorAll('.skip').forEach(button => {
+        button.disabled = false;
+        button.onclick = () => {
+            const visible = tracks.filter(track => !track.hidden);
+            if (visible.length) toggle(visible[(visible.indexOf(current) + 1) % visible.length]);
+        };
+    });
+    player.querySelector('.close').onclick = () => {
+        audio.pause();
+        player.hidden = true;
+        document.body.classList.remove('listening');
+    };
+    progress.oninput = () => {
+        if (audio.duration) audio.currentTime = audio.duration * progress.value / 100;
+    };
+    audio.onseeking = () => {
+        if (audioContext) resetOscilloscopeState(audioContext.sampleRate);
+    };
+    audio.ontimeupdate = syncProgress;
+    audio.onloadedmetadata = syncProgress;
+    audio.onplay = refresh;
+    audio.onpause = () => {
+        if (!audio.paused) return;
         stopVisualizer();
-        activePlayers.forEach((_, wrapper) => unloadPlayer(wrapper));
-    }, { once: true });
+        refresh();
+    };
+    audio.onerror = () => {
+        stopVisualizer();
+        audio.pause();
+        refresh();
+        showBeatToast('Preview unavailable. Please try again.');
+    };
+    window.addEventListener('pagehide', () => audio.pause());
+    refresh();
 }
 
 document.addEventListener('DOMContentLoaded', loadBeats);
-window.addEventListener('hashchange', scrollToBeatFromHash);

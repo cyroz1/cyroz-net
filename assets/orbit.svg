@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="sky" cx=".75" cy=".4" r=".9">
+      <stop stop-color="#8f80e1"/><stop offset=".66" stop-color="#302d63"/><stop offset="1" stop-color="#120e2a"/>
+    </radialGradient>
+    <linearGradient id="planet" x2=".6" y2=".8">
+      <stop stop-color="#ffdfa5"/><stop offset=".23" stop-color="#f3959f"/><stop offset=".62" stop-color="#af437b"/><stop offset="1" stop-color="#321e54"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h200v200H0z"/>
+  <g fill="#fff">
+    <circle cx="28" cy="42" r="2"/><circle cx="35" cy="68" r="1"/><circle cx="165" cy="149" r="2"/><circle cx="76" cy="19" r="2"/><circle cx="110" cy="179" r="1"/>
+    <path d="M157 16l2 13 12 2-12 2-2 13-2-13-12-2 12-2Z"/>
+  </g>
+  <g transform="rotate(-30 100 100)">
+    <circle cx="100" cy="100" r="64" fill="url(#planet)"/>
+    <path fill="#ffdead" d="M37 89C-33 96 9 112 100 112S233 96 163 89C273 98 203 128 100 128S-73 98 37 89"/>
+    <path fill="none" stroke="#ffead1" stroke-width="2" d="M37 85C-88 96 -8 134 100 134S288 96 163 85"/>
+  </g>
+</svg>

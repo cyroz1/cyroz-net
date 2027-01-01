@@ -20,8 +20,11 @@
     <title>cyroz | Music, Beats, Setup, and Links</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="preload" as="font" href="/assets/fonts/manrope-latin-wght-normal.woff2" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/beats.css">
     <link rel="stylesheet" href="/css/styles.css">
+    <script type="module" src="/js/beats-logic.js"></script>
     <script type="application/ld+json">
         {
             "@context": "https://schema.org",
@@ -39,19 +42,27 @@
             ]
         }
     </script>
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#100f0e">
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fff8eb">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101011">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f3">
 </head>
 
 <body>
     <nav aria-label="Main">
-        <a class="brand" href="/">cyroz</a>
+        <a class="brand" href="/"><img width="38" height="38" src="/assets/images/cyroz-circle-96.webp" alt="">cyroz</a>
         <div class="tabs"><a aria-current="page" href="/">Home</a><a href="/beats/">Beats</a><a href="/setup/">Setup</a><a href="/settings/">Settings</a></div>
+        <a href="https://discord.gg/aJGKfQk" target="_blank" rel="noopener noreferrer" class="link-card"
+                id="link-discord" aria-label="cyroz Discord server">
+                <svg class="card-icon" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+                    <path
+                        d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.8732.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189z" />
+                </svg>
+                <span class="card-label">Join Discord</span>
+            </a>
     </nav>
     <main class="container">
-        <header class="hero">
+        <header class="showcase">
             <div class="intro">
-                <h1>cyroz<span>.</span></h1>
+                <h1>cyroz<svg viewBox="0 0 64 64" aria-hidden="true" stroke="currentColor" stroke-width="8"><path d="M32 0v64M0 32h64M9 9l46 46M9 55 55 9"/></svg></h1>
                 <p>Music producer &amp; developer</p>
                 <div class="actions"><a href="/beats/" class="link-card" id="link-beats"
                 aria-label="Beats — buy instrumentals">
@@ -72,60 +83,7 @@
                 </svg>
                 <span class="card-label">Spotify</span>
             </a></div>
-            </div>
-            <div class="portrait" aria-hidden="true">
-                <img src="/assets/images/cyroz-circle-192.webp" width="176" height="176" alt="">
-                <i>✦</i><i>✦</i><i>✦</i>
-            </div>
-        </header>
-        <h2>Explore</h2>
-        <div class="explore"><a href="https://vidcord.app" target="_blank" rel="noopener noreferrer" class="link-card"
-                id="link-vidcord" aria-label="Vidcord app">
-                <svg class="card-icon" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
-                    <path fill-rule="evenodd"
-                        d="M10 4h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-8V4zm3 4v8h2v-2h2v-4h-2V8h-2z" />
-                    <rect x="7" y="5" width="2" height="2" />
-                    <rect x="7" y="10" width="2" height="3" />
-                    <rect x="7" y="15" width="2" height="3" />
-                    <rect x="4" y="6" width="2" height="2" />
-                    <rect x="4" y="11" width="2" height="2" />
-                    <rect x="4" y="15" width="2" height="2" />
-                    <rect x="5" y="18" width="1" height="1" />
-                    <rect x="1" y="8" width="2" height="2" />
-                    <rect x="2" y="12" width="1" height="1" />
-                    <rect x="0" y="15" width="1" height="1" />
-                    <rect x="3" y="16" width="1" height="1" />
-                </svg>
-                <span class="card-label">Vidcord</span><small>Video sharing</small>
-            </a><a href="https://rollplay.cc/" target="_blank" rel="noopener noreferrer" class="link-card"
-                id="link-rollplay" aria-label="Rollplay — FLP visualizer">
-                <svg class="card-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="9" />
-                    <path d="m10 8 6 4-6 4V8Z" fill="currentColor" stroke="none" />
-                </svg>
-                <span class="card-label">Rollplay</span><small>FLP visualizer</small>
-            </a><a href="/setup/" class="link-card" id="link-setup"
-                aria-label="Setup — hardware and gear">
-                <svg class="card-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
-                    <line x1="8" y1="21" x2="16" y2="21" />
-                    <line x1="12" y1="17" x2="12" y2="21" />
-                </svg>
-                <span class="card-label">Setup</span><small>Hardware &amp; gear</small>
-            </a><a href="/settings/" class="link-card" id="link-settings"
-                aria-label="Settings — config file previews">
-                <svg class="card-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="3" />
-                    <path
-                        d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-                </svg>
-                <span class="card-label">Settings</span><small>Config files</small>
-            </a></div>
-        <h2>Connect</h2>
-        <div class="connect"><a href="https://github.com/cyroz1" target="_blank" rel="noopener noreferrer" class="link-card"
+                <div class="connect"><a href="https://github.com/cyroz1" target="_blank" rel="noopener noreferrer" class="link-card"
                 id="link-github" aria-label="cyroz on GitHub">
                 <svg class="card-icon" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
                     <path
@@ -160,14 +118,68 @@
                         d="M23.994 6.124a9.23 9.23 0 0 0-.24-2.19c-.317-1.31-1.062-2.31-2.18-3.043A5.022 5.022 0 0 0 19.7.28a10.49 10.49 0 0 0-1.564-.15C17.638.08 17.14.05 16.458.05h-8.98c-.698 0-1.196.03-1.68.08-.55.05-1.1.13-1.57.29a4.981 4.981 0 0 0-1.87.82C1.24 2.08.5 3.13.18 4.42A9.315 9.315 0 0 0 0 6.61v10.78c0 .49.03.98.09 1.46.1.8.33 1.55.71 2.24a5.038 5.038 0 0 0 3.15 2.43c.46.12.95.19 1.43.23.49.04.99.07 1.48.07h9.16c.57 0 1.14-.02 1.71-.07a7.3 7.3 0 0 0 1.5-.25 5.024 5.024 0 0 0 3.12-2.46c.36-.67.58-1.39.69-2.15.07-.49.1-.99.11-1.49V6.124zm-6.72 2.338l-.01 8.16c0 .34-.04.67-.14.99a2.198 2.198 0 0 1-1.58 1.49c-.36.1-.73.15-1.1.17-.93.04-1.78-.37-2.26-1.15a2.207 2.207 0 0 1 .44-2.78c.46-.38 1-.61 1.59-.71.37-.06.74-.1 1.1-.18.38-.08.65-.3.77-.67.07-.21.1-.43.1-.65l.01-5.71a.8.8 0 0 0-.01-.15c-.05-.28-.2-.44-.48-.39-.18.03-.36.08-.53.13l-4.97 1.34c-.22.06-.37.2-.42.43-.02.11-.03.23-.03.35v7.39c0 .37-.05.73-.16 1.08a2.183 2.183 0 0 1-1.57 1.45c-.37.1-.75.15-1.13.17-.9.04-1.74-.35-2.22-1.12a2.208 2.208 0 0 1 .4-2.79 3.16 3.16 0 0 1 1.58-.72c.37-.06.74-.11 1.11-.18.39-.08.66-.31.78-.69.06-.2.09-.4.09-.61V6.898c0-.39.08-.72.38-.99.24-.22.53-.35.85-.42l5.76-1.55c.33-.09.67-.15 1.01-.17.43-.02.75.2.87.62.05.16.07.33.07.5v4.458z" />
                 </svg>
                 <span class="card-label">Apple Music</span>
-            </a><a href="https://discord.gg/aJGKfQk" target="_blank" rel="noopener noreferrer" class="link-card"
-                id="link-discord" aria-label="cyroz Discord server">
-                <svg class="card-icon" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
-                    <path
-                        d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.8732.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189z" />
-                </svg>
-                <span class="card-label">Discord</span>
             </a></div>
+            </div>
+            <div class="deck">
+                <div class="vinyl" aria-hidden="true"><i></i></div>
+                <div class="sleeve" aria-hidden="true"></div>
+                <div class="transport">
+                    <button class="play-current" aria-label="Play latest beat" disabled><span class="play-icon"></span></button>
+                    <div><small id="status">Latest beat</small><strong id="track">Loading…</strong></div>
+                    <button class="skip" aria-label="Next beat" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5v14l11-7zM17 5h2v14h-2z"/></svg></button>
+                </div>
+            </div>
+        </header>
+        <section aria-labelledby="latest">
+            <div class="section-title"><h2 id="latest">Latest beats</h2><a href="/beats/">View all beats <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div>
+            <div id="beatsGrid" data-limit="3"><div id="beatsLoading" role="status">Loading beats…</div></div>
+        </section>
+        <h2>Projects &amp; tools</h2>
+        <div class="explore"><a href="https://vidcord.app" target="_blank" rel="noopener noreferrer" class="link-card"
+                id="link-vidcord" aria-label="Vidcord app">
+                <svg class="card-icon" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+                    <path fill-rule="evenodd"
+                        d="M10 4h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-8V4zm3 4v8h2v-2h2v-4h-2V8h-2z" />
+                    <rect x="7" y="5" width="2" height="2" />
+                    <rect x="7" y="10" width="2" height="3" />
+                    <rect x="7" y="15" width="2" height="3" />
+                    <rect x="4" y="6" width="2" height="2" />
+                    <rect x="4" y="11" width="2" height="2" />
+                    <rect x="4" y="15" width="2" height="2" />
+                    <rect x="5" y="18" width="1" height="1" />
+                    <rect x="1" y="8" width="2" height="2" />
+                    <rect x="2" y="12" width="1" height="1" />
+                    <rect x="0" y="15" width="1" height="1" />
+                    <rect x="3" y="16" width="1" height="1" />
+                </svg>
+                <span class="card-label">Vidcord</span><small>Video sharing</small>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a><a href="https://rollplay.cc/" target="_blank" rel="noopener noreferrer" class="link-card"
+                id="link-rollplay" aria-label="Rollplay — FLP visualizer">
+                <svg class="card-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="m10 8 6 4-6 4V8Z" fill="currentColor" stroke="none" />
+                </svg>
+                <span class="card-label">Rollplay</span><small>FLP visualizer</small>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a><a href="/setup/" class="link-card" id="link-setup"
+                aria-label="Setup — hardware and gear">
+                <svg class="card-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+                    <line x1="8" y1="21" x2="16" y2="21" />
+                    <line x1="12" y1="17" x2="12" y2="21" />
+                </svg>
+                <span class="card-label">Setup</span><small>Hardware &amp; gear</small>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a><a href="/settings/" class="link-card" id="link-settings"
+                aria-label="Settings — config file previews">
+                <svg class="card-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3" />
+                    <path
+                        d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                </svg>
+                <span class="card-label">Settings</span><small>Config files</small>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div>
         <footer class="site-footer">
             <p>&copy; 2026 cyroz. All rights reserved.</p>
         </footer>

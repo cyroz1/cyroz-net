@@ -22,18 +22,10 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   transition: all var(--transition);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   animation: fadeUp 0.5s ease-out both;
-  animation-delay: min(120ms, calc(var(--delay) * 25ms));
 }
 
-.settings-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--border-hover);
-  background: rgba(255, 215, 0, 0.06);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45), 0 0 24px var(--gold-glow);
-}
+.settings-card:hover { border-color:var(--border-hover) }
 
 .settings-link-card {
   text-decoration: none;
