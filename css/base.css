@@ -14,7 +14,7 @@
  --bg:#fff8eb; --wash:#ffb22c50; --text:#291a0c; --text-muted:#695644;
  --gold:#a75a00; --gold-light:#8d4b00; --border:#a75a0029;
  --surface:linear-gradient(130deg,#fffd,#ffffff65); --highlight:white;
-} 
+}
 }
 body {
  font:16px/1.45 var(--font-display); color:var(--text); min-height:100vh;
