@@ -548,7 +548,8 @@ function initPlayers() {
         let lastFrameTime = 0;
 
         function render(now = 0) {
-            if (now - lastFrameTime >= OSCILLOSCOPE_FRAME_MS) {
+            if (!audio.seeking && audio.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
+                now - lastFrameTime >= OSCILLOSCOPE_FRAME_MS) {
                 lastFrameTime = now - ((now - lastFrameTime) % OSCILLOSCOPE_FRAME_MS);
                 analyser.getByteTimeDomainData(waveformData);
                 drawOscilloscope(canvas, oscilloscopeState, waveformData, true);
@@ -560,14 +561,14 @@ function initPlayers() {
         animationFrame = requestAnimationFrame(render);
     }
 
-    function syncPlayerUi(wrapper, audio) {
+    function syncPlayerUi(wrapper, audio, position = audio.currentTime) {
         const progress = wrapper.querySelector('.player-progress');
         const fill = wrapper.querySelector('.progress-fill');
         const time = wrapper.querySelector('.player-time');
-        const percent = audio.duration ? (audio.currentTime / audio.duration) * 100 : 0;
+        const percent = audio.duration ? (position / audio.duration) * 100 : 0;
         fill.style.width = `${percent}%`;
         progress.setAttribute('aria-valuenow', Math.round(percent));
-        time.textContent = formatTime(audio.currentTime);
+        time.textContent = formatTime(position);
     }
 
     function setPlayingState(wrapper, isPlaying) {
@@ -604,11 +605,18 @@ function initPlayers() {
         if (!src) return null;
 
         const audio = new Audio();
-        audio.preload = 'metadata';
+        audio.preload = 'auto';
         audio.crossOrigin = 'anonymous';
         audio.src = src;
 
-        audio.addEventListener('timeupdate', () => syncPlayerUi(wrapper, audio));
+        const refresh = () => {
+            if (!wrapper.classList.contains('is-scrubbing')) syncPlayerUi(wrapper, audio);
+        };
+        audio.addEventListener('timeupdate', refresh);
+        audio.addEventListener('seeked', () => {
+            if (visualizedAudio === audio && oscilloscopeState) oscilloscopeState.hasTrigger = false;
+            refresh();
+        });
         audio.addEventListener('loadedmetadata', () => syncPlayerUi(wrapper, audio));
         audio.addEventListener('pause', () => {
             setPlayingState(wrapper, false);
@@ -667,14 +675,45 @@ function initPlayers() {
         }
     }
 
-    function seek(wrapper, clientX) {
-        const audio = activePlayers.get(wrapper);
-        if (!audio || !audio.duration) return;
-        const progress = wrapper.querySelector('.player-progress');
-        const rect = progress.getBoundingClientRect();
-        const ratio = Math.min(Math.max((clientX - rect.left) / rect.width, 0), 1);
-        audio.currentTime = audio.duration * ratio;
-        syncPlayerUi(wrapper, audio);
+    function bindScrubber(wrapper, progress) {
+        let pointer = null;
+        let audio;
+
+        function position(event) {
+            const rect = progress.getBoundingClientRect();
+            const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+            return audio.duration * ratio;
+        }
+
+        progress.addEventListener('pointerdown', event => {
+            if (!event.isPrimary || event.button !== 0 || pointer !== null) return;
+            audio = activePlayers.get(wrapper);
+            if (!audio || !Number.isFinite(audio.duration)) return;
+            pointer = event.pointerId;
+            progress.setPointerCapture(pointer);
+            wrapper.classList.add('is-scrubbing');
+            syncPlayerUi(wrapper, audio, position(event));
+        });
+
+        progress.addEventListener('pointermove', event => {
+            if (event.pointerId === pointer) syncPlayerUi(wrapper, audio, position(event));
+        });
+
+        // Preview locally while dragging. Only the final position requests audio.
+        function finish(event) {
+            if (event.pointerId !== pointer) return;
+            pointer = null;
+            wrapper.classList.remove('is-scrubbing');
+            if (activePlayers.get(wrapper) === audio) {
+                if (event.type === 'pointerup') audio.currentTime = position(event);
+                syncPlayerUi(wrapper, audio);
+            }
+            audio = null;
+        }
+
+        progress.addEventListener('pointerup', finish);
+        progress.addEventListener('pointercancel', finish);
+        progress.addEventListener('lostpointercapture', finish);
     }
 
     const idleVisualizerObserver = typeof IntersectionObserver === 'function'
@@ -696,7 +735,7 @@ function initPlayers() {
         const progress = wrapper.querySelector('.player-progress');
 
         button.addEventListener('click', () => togglePlayback(wrapper));
-        progress.addEventListener('click', event => seek(wrapper, event.clientX));
+        bindScrubber(wrapper, progress);
         progress.addEventListener('keydown', event => {
             const audio = activePlayers.get(wrapper);
             if (!audio || !audio.duration) return;

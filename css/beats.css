@@ -165,7 +165,17 @@
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.1);
     cursor: pointer;
-    overflow: hidden;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+@media (any-pointer: coarse) {
+    .player-progress::before {
+        content: "";
+        position: absolute;
+        inset: -17px 0;
+    }
 }
 
 .player-progress:focus-visible {
