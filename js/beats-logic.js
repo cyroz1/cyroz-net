@@ -283,7 +283,7 @@ function initPlayers() {
             gain: 1,
             gainPrimed: false,
             triggerShape: new Float32Array(OSCILLOSCOPE_TEMPLATE_SIZE),
-            trace: null,
+            hasTrigger: false,
             sums: null,
         };
     }
@@ -338,7 +338,7 @@ function initPlayers() {
         let best = preferred;
         let similarity = -Infinity;
         const step = Math.max(1, Math.floor(stride / 2));
-        if (state.trace) {
+        if (state.hasTrigger) {
             for (let i = 0; i <= limit; i += step) {
                 const match = score(i);
                 if (match > similarity) {
@@ -386,6 +386,7 @@ function initPlayers() {
         }
         const scale = Math.sqrt(length || 1);
         for (let j = 0; j < shape.length; j++) shape[j] /= scale;
+        state.hasTrigger = length > 0;
         return best;
     }
 
@@ -450,8 +451,6 @@ function initPlayers() {
             );
             const points = Math.max(2, Math.round(width * 1.25));
             const startIndex = findOscilloscopeStart(state, data, visibleSamples, pretriggerSamples);
-            const fresh = state.trace?.length !== points;
-            if (fresh) state.trace = new Float32Array(points);
             const sampleStep = (visibleSamples - 1) / (points - 1);
             const peak = measureOscilloscopePeak(data, startIndex, visibleSamples, points);
             const gain = updateOscilloscopeGain(state, peak);
@@ -459,8 +458,7 @@ function initPlayers() {
             for (let i = 0; i < points; i++) {
                 const sample = normalizeOscilloscopeSample(data, startIndex + i * sampleStep);
                 const x = (i / (points - 1)) * width;
-                state.trace[i] += (fresh ? 1 : 0.28) * (sample * gain - state.trace[i]);
-                const y = Math.max(2, Math.min(height - 2, centerY + state.trace[i] * height));
+                const y = Math.max(2, Math.min(height - 2, centerY + sample * gain * height));
                 if (i === 0) ctx.moveTo(x, y);
                 else ctx.lineTo(x, y);
             }
