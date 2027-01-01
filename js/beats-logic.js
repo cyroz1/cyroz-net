@@ -1,6 +1,4 @@
 const CONFIG = {
-    FOLDER_ID: '1LCxTPh6hYsNyXZ5dvnokackviwAKHvLi',
-    API_KEY: 'AIzaSyCpy-rEO1nopWSSWFuvrWDpelidsV2gpl4',
     PAYPAL_EMAIL: 'cyrozv@gmail.com',
     DEFAULT_PRICE: 30,
     CURRENCY: 'USD',
@@ -45,11 +43,6 @@ function paypalUrl(beatName, price) {
         no_shipping: '1',
     });
     return `https://www.paypal.com/cgi-bin/webscr?${params}`;
-}
-
-function driveMediaUrl(fileId) {
-    const safeId = String(fileId || '').replace(/[^a-zA-Z0-9_-]/g, '');
-    return `https://www.googleapis.com/drive/v3/files/${safeId}?alt=media&key=${CONFIG.API_KEY}`;
 }
 
 function formatModifiedDate(isoString) {
@@ -124,7 +117,7 @@ function createBeatCard(file, index) {
     const name = beatNameFromFile(file.name);
     const safeName = escapeHtml(name);
     const price = CONFIG.DEFAULT_PRICE;
-    const previewSrc = driveMediaUrl(file.id);
+    const previewSrc = `/api/beats/${encodeURIComponent(file.id)}`;
     const dateStr = formatModifiedDate(file.modifiedTime);
     const anchorId = beatAnchorId(file);
 
@@ -172,16 +165,10 @@ async function loadBeats() {
     const grid = document.getElementById('beatsGrid');
     const loading = document.getElementById('beatsLoading');
     try {
-        const apiUrl = `https://www.googleapis.com/drive/v3/files?` +
-            `q='${CONFIG.FOLDER_ID}'+in+parents+and+trashed=false` +
-            `&key=${CONFIG.API_KEY}&fields=files(id,name,mimeType,modifiedTime)` +
-            `&orderBy=modifiedTime+desc&pageSize=100`;
-        const res = await fetch(apiUrl);
+        const res = await fetch('/api/beats');
         if (!res.ok) throw new Error(`API returned ${res.status}`);
         const data = await res.json();
-        const audioFiles = (data.files || []).filter(f =>
-            f.mimeType && (f.mimeType.startsWith('audio/') || f.name.match(/\.(mp3|wav|flac|ogg|m4a|aac)$/i))
-        );
+        const audioFiles = data.files;
         loading.remove();
         if (audioFiles.length === 0) {
             grid.innerHTML = `<div class="beats-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><p>No beats available right now. Check back soon!</p></div>`;
@@ -608,7 +595,6 @@ function initPlayers() {
 
         const audio = new Audio();
         audio.preload = 'auto';
-        audio.crossOrigin = 'anonymous';
         audio.src = src;
 
         const refresh = () => {
