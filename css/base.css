@@ -26,7 +26,6 @@ nav,body .container { max-width:1060px; margin:auto }
 nav,.tabs,.brand,.back-button { display:flex; align-items:center }
 nav { justify-content:space-between; margin-bottom:28px }
 .brand { font-weight:800; letter-spacing:-1.4px; font-size:26px; gap:9px }
-.brand svg { width:28px; color:var(--gold); transform:rotate(-15deg) }
 .tabs,.hero,.link-card,body .setup-item,body .beat-card,body .settings-card,.back-button {
  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
  box-shadow:inset 0 1px var(--highlight),0 9px 24px #25120010,0 4px 8px #13090009;

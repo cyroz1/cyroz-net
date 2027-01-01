@@ -13,7 +13,6 @@ const OSCILLOSCOPE_FPS = 60;
 const OSCILLOSCOPE_FRAME_MS = 1000 / OSCILLOSCOPE_FPS;
 const OSCILLOSCOPE_ANALYSER_FFT_SIZE = 4096;
 const OSCILLOSCOPE_VISIBLE_SECONDS = 0.04;
-const OSCILLOSCOPE_PRETRIGGER_SECONDS = 0.006;
 const OSCILLOSCOPE_TARGET_PEAK = 0.26;
 const OSCILLOSCOPE_MIN_PEAK = 0.025;
 const OSCILLOSCOPE_MIN_GAIN = 0.45;
@@ -355,10 +354,7 @@ function initPlayers() {
                 data.length,
                 Math.max(2, Math.round(state.sampleRate * OSCILLOSCOPE_VISIBLE_SECONDS))
             );
-            const pretriggerSamples = Math.min(
-                visibleSamples * 0.45,
-                Math.max(0, Math.round(state.sampleRate * OSCILLOSCOPE_PRETRIGGER_SECONDS))
-            );
+            const pretriggerSamples = Math.floor(visibleSamples / 2);
             const points = Math.max(2, Math.round(width * 1.25));
             const triggerIndex = findTrigger(data, visibleSamples, pretriggerSamples, state, audioContext.currentTime);
             const startIndex = Math.max(
