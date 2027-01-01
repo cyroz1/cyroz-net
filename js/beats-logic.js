@@ -360,7 +360,7 @@ function initPlayers() {
                 Math.max(0, Math.round(state.sampleRate * OSCILLOSCOPE_PRETRIGGER_SECONDS))
             );
             const points = Math.max(2, Math.round(width * 1.25));
-            const triggerIndex = findTrigger(data, visibleSamples, pretriggerSamples, state);
+            const triggerIndex = findTrigger(data, visibleSamples, pretriggerSamples, state, audioContext.currentTime);
             const startIndex = Math.max(
                 0,
                 Math.min(data.length - visibleSamples, triggerIndex - pretriggerSamples)
