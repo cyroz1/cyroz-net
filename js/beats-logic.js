@@ -282,6 +282,7 @@ function initPlayers() {
             sampleRate,
             gain: 1,
             gainPrimed: false,
+            triggerShape: new Float32Array(64),
         };
     }
 
@@ -301,7 +302,7 @@ function initPlayers() {
         return value / OSCILLOSCOPE_CENTER - 1;
     }
 
-    function findOscilloscopeTriggerIndex(data, visibleSamples, pretriggerSamples) {
+    function findOscilloscopeTriggerIndex(state, data, visibleSamples, pretriggerSamples) {
         if (!data || data.length < 2) return 0;
 
         const minTrigger = Math.max(1, Math.ceil(pretriggerSamples) + 1);
@@ -313,27 +314,45 @@ function initPlayers() {
             minTrigger,
             Math.min(maxTrigger, Math.round(data.length * 0.35))
         );
-        const lowerThreshold = OSCILLOSCOPE_CENTER - OSCILLOSCOPE_TRIGGER_HYSTERESIS;
+        const shape = state.triggerShape;
+        const step = visibleSamples / shape.length;
         let bestTrigger = preferredTrigger;
-        let bestDistance = Infinity;
+        let bestScore = -Infinity;
+        let armed = false;
 
-        for (let i = minTrigger; i <= maxTrigger; i++) {
+        // Remember the negative excursion even when bass takes many samples to cross zero.
+        for (let i = 1; i <= maxTrigger; i++) {
             const previous = data[i - 1] - OSCILLOSCOPE_CENTER;
             const current = data[i] - OSCILLOSCOPE_CENTER;
-            const before = data[Math.max(0, i - 4)];
-            const after = data[Math.min(data.length - 1, i + 4)];
-            if (previous > 0 || current <= 0 || before > lowerThreshold || after <= before) continue;
+            if (previous <= -OSCILLOSCOPE_TRIGGER_HYSTERESIS) armed = true;
+            if (!armed || current <= 0) continue;
+            armed = false;
+            if (i < minTrigger) continue;
 
-            const delta = data[i] - data[i - 1];
-            const crossingOffset = delta ? (OSCILLOSCOPE_CENTER - data[i - 1]) / delta : 1;
-            const triggerIndex = i - 1 + Math.max(0, Math.min(1, crossingOffset));
-            const distance = Math.abs(triggerIndex - preferredTrigger);
-            if (distance < bestDistance) {
-                bestTrigger = triggerIndex;
-                bestDistance = distance;
+            const trigger = i - 1 - previous / (current - previous);
+            // Favor the same part of a complex cycle, regardless of volume.
+            let dot = 0;
+            let energy = 0;
+            for (let j = 0; j < shape.length; j++) {
+                const sample = normalizeOscilloscopeSample(data, trigger - pretriggerSamples + j * step);
+                dot += sample * shape[j];
+                energy += sample * sample;
+            }
+            const similarity = energy ? dot / Math.sqrt(energy) : 0;
+            const score = similarity - 0.05 * Math.abs(trigger - preferredTrigger) / data.length;
+            if (score > bestScore) {
+                bestScore = score;
+                bestTrigger = trigger;
             }
         }
 
+        let energy = 0;
+        for (let j = 0; j < shape.length; j++) {
+            shape[j] = normalizeOscilloscopeSample(data, bestTrigger - pretriggerSamples + j * step);
+            energy += shape[j] * shape[j];
+        }
+        const norm = Math.sqrt(energy) || 1;
+        for (let j = 0; j < shape.length; j++) shape[j] /= norm;
         return bestTrigger;
     }
 
@@ -397,7 +416,7 @@ function initPlayers() {
                 Math.max(0, Math.round(state.sampleRate * OSCILLOSCOPE_PRETRIGGER_SECONDS))
             );
             const points = Math.max(2, Math.round(width * 1.25));
-            const triggerIndex = findOscilloscopeTriggerIndex(data, visibleSamples, pretriggerSamples);
+            const triggerIndex = findOscilloscopeTriggerIndex(state, data, visibleSamples, pretriggerSamples);
             const startIndex = Math.max(
                 0,
                 Math.min(data.length - visibleSamples, triggerIndex - pretriggerSamples)
@@ -471,7 +490,11 @@ function initPlayers() {
                 audioContext = audioContext || new AudioCtx();
                 disconnectVisualizerNodes();
                 analyser = audioContext.createAnalyser();
-                analyser.fftSize = OSCILLOSCOPE_ANALYSER_FFT_SIZE;
+                // Keep at least one extra display window available for triggering.
+                const requiredSamples = 2 * audioContext.sampleRate * OSCILLOSCOPE_VISIBLE_SECONDS;
+                analyser.fftSize = Math.min(32768, Math.max(
+                    OSCILLOSCOPE_ANALYSER_FFT_SIZE, 2 ** Math.ceil(Math.log2(requiredSamples))
+                ));
                 analyser.smoothingTimeConstant = 0;
                 waveformData = new Uint8Array(analyser.fftSize);
                 sourceNode = audio._sourceNode || audioContext.createMediaElementSource(audio);
