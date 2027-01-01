@@ -284,6 +284,7 @@ function initPlayers() {
             gainPrimed: false,
             triggerShape: new Float32Array(OSCILLOSCOPE_TEMPLATE_SIZE),
             hasTrigger: false,
+            resumeAt: 0,
             sums: null,
         };
     }
@@ -548,7 +549,8 @@ function initPlayers() {
         let lastFrameTime = 0;
 
         function render(now = 0) {
-            if (!audio.seeking && audio.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
+            if (!audio.seeking && audio.currentTime >= oscilloscopeState.resumeAt &&
+                audio.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
                 now - lastFrameTime >= OSCILLOSCOPE_FRAME_MS) {
                 lastFrameTime = now - ((now - lastFrameTime) % OSCILLOSCOPE_FRAME_MS);
                 analyser.getByteTimeDomainData(waveformData);
@@ -610,14 +612,20 @@ function initPlayers() {
         audio.src = src;
 
         const refresh = () => {
-            if (!wrapper.classList.contains('is-scrubbing')) syncPlayerUi(wrapper, audio);
+            if (!audio.seeking && !wrapper.classList.contains('is-scrubbing')) syncPlayerUi(wrapper, audio);
         };
         audio.addEventListener('timeupdate', refresh);
         audio.addEventListener('seeked', () => {
-            if (visualizedAudio === audio && oscilloscopeState) oscilloscopeState.hasTrigger = false;
+            if (audio.seeking) return;
+            if (visualizedAudio === audio && oscilloscopeState) {
+                // Let pre-seek samples leave the analyser before acquiring a new phase.
+                oscilloscopeState.resumeAt = audio.currentTime + analyser.fftSize / audioContext.sampleRate;
+                oscilloscopeState.hasTrigger = false;
+                oscilloscopeState.gainPrimed = false;
+            }
             refresh();
         });
-        audio.addEventListener('loadedmetadata', () => syncPlayerUi(wrapper, audio));
+        audio.addEventListener('loadedmetadata', refresh);
         audio.addEventListener('pause', () => {
             setPlayingState(wrapper, false);
             if (currentWrapper === wrapper) {
@@ -630,8 +638,9 @@ function initPlayers() {
             startVisualizer(wrapper, audio);
         });
         audio.addEventListener('ended', () => {
+            if (!audio.ended || audio.seeking) return;
             audio.currentTime = 0;
-            syncPlayerUi(wrapper, audio);
+            refresh();
             setPlayingState(wrapper, false);
         });
         audio.addEventListener('error', () => {
@@ -678,10 +687,13 @@ function initPlayers() {
     function bindScrubber(wrapper, progress) {
         let pointer = null;
         let audio;
+        let rect;
+        let anchor;
+        let target;
+        let dragging;
 
-        function position(event) {
-            const rect = progress.getBoundingClientRect();
-            const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+        function position(x) {
+            const ratio = Math.min(1, Math.max(0, (x - rect.left) / rect.width));
             return audio.duration * ratio;
         }
 
@@ -690,13 +702,22 @@ function initPlayers() {
             audio = activePlayers.get(wrapper);
             if (!audio || !Number.isFinite(audio.duration)) return;
             pointer = event.pointerId;
+            rect = progress.getBoundingClientRect();
+            anchor = event.clientX;
+            dragging = event.pointerType === 'mouse';
+            target = position(anchor);
             progress.setPointerCapture(pointer);
             wrapper.classList.add('is-scrubbing');
-            syncPlayerUi(wrapper, audio, position(event));
+            syncPlayerUi(wrapper, audio, target);
         });
 
         progress.addEventListener('pointermove', event => {
-            if (event.pointerId === pointer) syncPlayerUi(wrapper, audio, position(event));
+            if (event.pointerId !== pointer) return;
+            // A few pixels of finger roll can represent several seconds on a phone.
+            if (!dragging && Math.abs(event.clientX - anchor) < 6) return;
+            dragging = true;
+            target = position(event.clientX);
+            syncPlayerUi(wrapper, audio, target);
         });
 
         // Preview locally while dragging. Only the final position requests audio.
@@ -705,8 +726,14 @@ function initPlayers() {
             pointer = null;
             wrapper.classList.remove('is-scrubbing');
             if (activePlayers.get(wrapper) === audio) {
-                if (event.type === 'pointerup') audio.currentTime = position(event);
-                syncPlayerUi(wrapper, audio);
+                if (event.type === 'pointerup') {
+                    // Keep the preview in place until seeked confirms the new clock.
+                    if (event.pointerType === 'mouse') target = position(event.clientX);
+                    syncPlayerUi(wrapper, audio, target);
+                    audio.currentTime = target;
+                } else {
+                    syncPlayerUi(wrapper, audio);
+                }
             }
             audio = null;
         }
